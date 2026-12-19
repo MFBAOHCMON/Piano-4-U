@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PIANO 4 U !!</title>
+
+  <style>
+    body {
+      margin: 0;
+      background: #ffd6f5;
+      font-family: "Comic Sans MS", "Chalkboard SE", cursive;
+      color: #2b0033;
+      overflow-x: hidden;
+    }
+
+    .top {
+      padding: 20px 16px 0 16px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 36px;
+      margin: 0;
+      line-height: 1;
+    }
+
+    h1 span {
+      background: #fff;
+      border: 2px solid #ff00aa;
+      padding: 2px 10px;
+      display: inline-block;
+      transform: rotate(-2deg);
+      box-shadow: 3px 3px 0 #ff00aa;
+    }
+
+    p {
+      margin: 10px 0 0 0;
+      font-size: 14px;
+    }
+
+    .wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+    }
+
+    .nowPlaying {
+      background: #fff;
+      border: 3px solid #000;
+      border-radius: 20px;
+      padding: 10px 18px;
+      font-size: 18px;
+      min-height: 28px;
+      box-shadow: 4px 4px 0 #000;
+      transform: rotate(1deg);
+    }
+
+    .piano {
+      display: flex;
+      position: relative;
+      margin-top: 20px;
+      background: #2b0033;
+      padding: 12px 12px 16px 12px;
+      border-radius: 18px;
+      border: 3px solid #000;
+      box-shadow: 6px 6px 0 #000;
+      max-width: 95vw;
+      overflow-x: auto;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .white {
+      width: 54px;
+      height: 220px;
+      background: #fff;
+      border: 2px solid #000;
+      border-radius: 0 0 10px 10px;
+      flex-shrink: 0;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 10px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .white:active,
+    .white.active {
+      background: #ffe600;
+    }
+
+    .black {
+      width: 34px;
+      height: 140px;
+      background: #111;
+      border: 2px solid #000;
+      border-radius: 0 0 8px 8px;
+      position: absolute;
+      top: 12px;
+      z-index: 2;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      padding-bottom: 8px;
+      color: #fff;
+      font-size: 10px;
+    }
+
+    .black:active,
+    .black.active {
+      background: #ff00aa;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 3px solid #000;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 15px;
+      font-weight: bold;
+      box-shadow: 3px 3px 0 #000;
+      background: #fff;
+    }
+
+    button:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 #000;
+    }
+
+    .hint {
+      margin-top: 16px;
+      background: #fff9c4;
+      border: 2px solid #000;
+      padding: 10px 12px;
+      font-size: 13px;
+      text-align: center;
+      max-width: 420px;
+      transform: rotate(-1deg);
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      padding-bottom: 22px;
+      opacity: 0.6;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="top">
+    <h1>PIANO <span>4 U !!</span></h1>
+  </div>
+
+  <div class="wrap">
+    <div class="nowPlFaying" id="nowPlaying">play something...</div>
+
+    <div class="piano" id="piano"></div>
+
+    <div class="controls">
+      <button id="octDown">OCTAVE -</button>
+      <button id="octUp">OCTAVE +</button>
+      <button id="sustainBtn">SUSTAIN: OFF</button>
+    </div>
+
+    <div class="hint">
+      keyboard: A S D F G H J K L ; ' Z X C = white keys<br />
+      W E &nbsp; T Y U &nbsp; 2 3 &nbsp; 5 6 7 = black keys<br />
+      works on phone too, just tap!
+    </div>
+  </div>
+
+  <div class="footer">made with web audio, zero mp3s lol</div>
+
+  <script>
+    let audioCtx = null;
+    let octave = 4;
+    let sustain = false;
+
+    let nowPlaying = document.getElementById("nowPlaying");
+    let piano = document.getElementById("piano");
+
+    let whiteNotesAll = ["C", "D", "E", "F", "G", "A", "B", "C", "D", "E", "F", "G", "A", "B"];
+    let whiteOctAll = [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1];
+    let whiteKeys = ["a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", "z", "x", "c"];
+
+    let blackNotesAll = ["C#", "D#", "F#", "G#", "A#", "C#", "D#", "F#", "G#", "A#"];
+    let blackOctAll = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1];
+    let blackKeys = ["w", "e", "t", "y", "u", "2", "3", "5", "6", "7"];
+
+    function getFreq(note, oct) {
+      let map = {
+        "C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4,
+        "F": 5, "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11
+      };
+      let midi = (oct + 1) * 12 + map[note];
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function playNote(note, oct, keyEl) {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+
+      let freq = getFreq(note, oct);
+      let osc = audioCtx.createOscillator();
+      let gain = audioCtx.createGain();
+
+      osc.type = "triangle";
+      osc.frequency.value = freq;
+
+      gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (sustain ? 2.5 : 1.2));
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start();
+      osc.stop(audioCtx.currentTime + (sustain ? 2.5 : 1.2));
+
+      nowPlaying.textContent = "♪ " + note + oct + " - " + Math.round(freq) + "hz";
+
+      if (keyEl) {
+        keyEl.classList.add("active");
+        setTimeout(() => {
+          keyEl.classList.remove("active");
+        }, 200);
+      }
+    }
+
+    function buildPiano() {
+      piano.innerHTML = "";
+
+      for (let idx = 0; idx < 14; idx++) {
+        let note = whiteNotesAll[idx];
+        let thisOct = octave + whiteOctAll[idx];
+        let div = document.createElement("div");
+        div.className = "white";
+        div.textContent = whiteKeys[idx].toUpperCase();
+        div.dataset.note = note;
+
+        div.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          playNote(note, thisOct, div);
+        });
+
+        piano.appendChild(div);
+      }
+
+      let positions = [42, 96, 204, 258, 312, 420, 474, 582, 636, 690];
+
+      blackNotesAll.forEach((note, idx) => {
+        let div = document.createElement("div");
+        div.className = "black";
+        div.textContent = blackKeys[idx].toUpperCase();
+        div.style.left = positions[idx] + "px";
+        div.dataset.note = note;
+
+        div.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          playNote(note, octave + blackOctAll[idx], div);
+        });
+
+        piano.appendChild(div);
+      });
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.repeat) return;
+      let k = e.key.toLowerCase();
+
+      let wi = whiteKeys.indexOf(k);
+      if (wi !== -1) {
+        let whites = piano.querySelectorAll(".white");
+        let el = whites[wi];
+        playNote(whiteNotesAll[wi], octave + whiteOctAll[wi], el);
+        return;
+      }
+
+      let bi = blackKeys.indexOf(k);
+      if (bi !== -1) {
+        let blacks = piano.querySelectorAll(".black");
+        let el = blacks[bi];
+        playNote(blackNotesAll[bi], octave + blackOctAll[bi], el);
+      }
+    });
+
+    document.getElementById("octDown").onclick = () => {
+      if (octave > 2) octave--;
+      nowPlaying.textContent = "octave: " + octave;
+    };
+
+    document.getElementById("octUp").onclick = () => {
+      if (octave < 6) octave++;
+      nowPlaying.textContent = "octave: " + octave;
+    };
+
+    document.getElementById("sustainBtn").onclick = (e) => {
+      sustain = !sustain;
+      e.target.textContent = "SUSTAIN: " + (sustain ? "ON" : "OFF");
+    };
+
+    buildPiano();
+  </script>
+</body>
+
+</html>
